@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<!--
+    Divisor de prompts para NotebookLM
+    Copyright (C) 2025 Juan José de Haro
+    Este archivo se distribuye bajo la licencia GNU Affero General Public License v3.0.
+    Revisa LICENSE.txt para obtener más información.
+-->
+<html lang="es" class="">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Divisor de prompts para NotebookLM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Estilo para la barra de desplazamiento */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .modal-fade-in {
+            animation: modalFadeIn 0.3s ease-out;
+        }
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-slate-900 min-h-screen flex items-center justify-center p-4 transition-colors duration-300">
+
+    <main class="relative bg-white dark:bg-slate-800 rounded-xl shadow-lg p-6 pt-16 sm:px-8 sm:pb-8 sm:pt-20 w-full max-w-4xl transition-colors duration-300">
+        <!-- Selector de idioma -->
+        <div class="absolute top-6 left-6 sm:top-8 sm:left-8 flex items-center gap-2 text-sm text-gray-700 dark:text-slate-300">
+            <label for="languageSelect" id="languageLabel" class="font-medium">Idioma:</label>
+            <select id="languageSelect" class="bg-gray-100 dark:bg-slate-700 border border-gray-300 dark:border-slate-600 text-gray-700 dark:text-slate-200 rounded-md py-1 px-2 focus:outline-none focus:ring-2 focus:ring-blue-500" aria-label="Idioma">
+                <option value="es">Español</option>
+                <option value="ca">Català</option>
+                <option value="gl">Galego</option>
+                <option value="eu">Euskara</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+        <!-- Botón de Ayuda -->
+        <button id="helpButton" class="absolute top-6 right-6 sm:top-8 sm:right-8 text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors duration-200" aria-label="Ayuda">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+        </button>
+
+        <!-- Encabezado -->
+        <div class="text-center mb-6">
+            <h1 id="mainTitle" class="text-3xl sm:text-4xl font-bold text-gray-800 dark:text-slate-100">Divisor de prompts para NotebookLM</h1>
+            <p id="subtitle" class="text-gray-500 dark:text-slate-400 mt-2">Pega aquí tu texto y lo dividiremos en fragmentos optimizados para el chat de NotebookLM.</p>
+        </div>
+
+        <!-- Área de texto de entrada -->
+        <div class="relative mb-4">
+            <textarea id="inputText" rows="8" class="w-full p-4 pr-28 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200 dark:bg-slate-700 dark:text-slate-200 dark:border-gray-600 dark:placeholder-slate-400" placeholder="Pega aquí tu texto..."></textarea>
+            <div id="charCounter" class="absolute bottom-3 right-3 text-xs font-mono text-gray-500 dark:text-slate-400 bg-gray-100 dark:bg-slate-900/50 px-2 py-1 rounded-md">0 caracteres</div>
+        </div>
+
+        <div class="flex justify-center mb-6">
+            <button id="clearButton" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-medium py-2 px-4 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 dark:focus:ring-slate-500">Borrar texto</button>
+        </div>
+        
+        <!-- Control de instrucciones diferidas -->
+        <div class="flex items-center justify-center mb-6 gap-3 flex-wrap text-center">
+            <div class="relative flex items-center gap-2 group">
+                <label id="deferredLabel" for="deferredToggle" class="text-sm font-medium text-gray-700 dark:text-slate-300 cursor-pointer">Activar instrucciones de entrada diferida</label>
+                <button id="deferredInfo" type="button" class="flex items-center justify-center w-6 h-6 rounded-full bg-gray-200 text-gray-600 hover:bg-blue-100 hover:text-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:ring-offset-white dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 dark:hover:text-blue-300 dark:focus:ring-offset-slate-900" aria-describedby="deferredTooltip" aria-label="Cuando está activado, se añaden instrucciones para que la IA no procese los fragmentos hasta la orden final `EJECUTAR`.">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v.01M12 12v4m0-9a9 9 0 110 18 9 9 0 010-18z" />
+                    </svg>
+                </button>
+                <div id="deferredTooltip" role="tooltip" class="pointer-events-none absolute top-full left-1/2 z-20 mt-2 w-64 -translate-x-1/2 rounded-lg bg-slate-900/90 px-3 py-2 text-xs text-white opacity-0 shadow-lg transition duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100">
+                    Cuando está activado, se añaden instrucciones para que la IA no procese los fragmentos hasta la orden final `EJECUTAR`.
+                </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="deferredToggle" class="sr-only peer" checked>
+                <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-blue-600"></div>
+            </label>
+        </div>
+
+        <!-- Selector de tamaño de fragmento -->
+        <div class="mb-6 max-w-xs mx-auto">
+            <label id="maxLengthLabel" for="maxLength" class="block text-center text-sm font-medium text-gray-700 dark:text-slate-300 mb-2">Tamaño máximo por fragmento</label>
+            <input type="number" id="maxLength" value="2000" min="50" class="w-full p-2 text-center border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-200 dark:bg-slate-700 dark:text-slate-200 dark:border-gray-600">
+        </div>
+
+        <!-- Botón de acción -->
+        <div class="text-center mb-8">
+            <button id="splitButton" class="bg-blue-600 text-white font-semibold py-3 px-8 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300 transition-transform transform hover:scale-105 duration-300 dark:focus:ring-blue-800">
+                Dividir texto
+            </button>
+        </div>
+
+        <!-- Contenedor para los fragmentos de salida -->
+        <div id="outputContainer" class="space-y-4">
+            <!-- Las pestañas y el contenido se insertarán aquí -->
+        </div>
+        <footer class="mt-8 text-center text-sm text-gray-500 dark:text-slate-400 space-y-2">
+            <p id="footerTitle" class="font-semibold text-gray-600 dark:text-slate-200">Divisor de prompts para NotebookLM</p>
+            <p id="footerAttribution">© 2025 Juan José de Haro · Autoría: <a href="https://bilateria.es" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://bilateria.es</a> · Recurso: <a href="https://github.com/jjdeharo/divisor-prompts" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://github.com/jjdeharo/divisor-prompts</a></p>
+            <a id="licenseLink" href="LICENSE.txt" class="text-blue-600 hover:underline dark:text-blue-400">Licencia del código: AGPL v3</a>
+        </footer>
+    </main>
+
+    <!-- Modal de Ayuda -->
+    <div id="helpModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50">
+        <div class="modal-fade-in bg-white dark:bg-slate-800 rounded-lg shadow-xl w-full max-w-md p-6 relative">
+            <button id="closeModalButton" class="absolute top-3 right-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+            <h3 id="helpHeading" class="text-lg font-semibold text-gray-800 dark:text-slate-100 mb-4">Ayuda</h3>
+            <p id="helpText" class="text-gray-600 dark:text-slate-300">
+                Este programa permite fragmentar prompts de más de 2000 caracteres para ser introducidos en NotebookLM.
+            </p>
+        </div>
+    </div>
+
+
+    <script>
+        const supportedLanguages = ['es', 'ca', 'gl', 'eu', 'en'];
+        const localeMap = {
+            es: 'es-ES',
+            ca: 'ca-ES',
+            gl: 'gl-ES',
+            eu: 'eu-ES',
+            en: 'en-US'
+        };
+        const LANGUAGE_STORAGE_KEY = 'promptDividerLanguage';
+        const translations = {
+            es: {
+                pageTitle: 'Divisor de prompts para NotebookLM',
+                subtitle: 'Pega aquí tu texto y lo dividiremos en fragmentos optimizados para el chat de NotebookLM.',
+                inputPlaceholder: 'Pega aquí tu texto...',
+                deferredToggleLabel: 'Activar instrucciones de entrada diferida',
+                deferredToggleTooltip: 'Cuando está activado, se añaden instrucciones para que la IA no procese los fragmentos hasta la orden final `EJECUTAR`.',
+                maxLengthLabel: 'Tamaño máximo por fragmento',
+                splitButton: 'Dividir texto',
+                clearButton: 'Borrar texto',
+                helpAriaLabel: 'Ayuda',
+                helpHeading: 'Ayuda',
+                helpText: 'Este programa permite fragmentar prompts de más de 2000 caracteres para ser introducidos en NotebookLM.',
+                instructionsTooLongError: 'El tamaño máximo debe ser mayor que las instrucciones añadidas. Reduce el límite o desactiva la entrada diferida.',
+                noTextMessage: 'No hay texto para dividir.',
+                copy: 'Copiar',
+                copied: '¡Copiado!',
+                languageLabel: 'Idioma:',
+                languageSelectAria: 'Seleccionar idioma',
+                characterSingular: 'carácter',
+                characterPlural: 'caracteres',
+                footerTitle: 'Divisor de prompts para NotebookLM',
+                footerAttribution: '© 2025 Juan José de Haro · Autoría: <a href="https://bilateria.es" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://bilateria.es</a> · Recurso: <a href="https://github.com/jjdeharo/divisor-prompts" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://github.com/jjdeharo/divisor-prompts</a>',
+                licenseNotice: 'Licencia del código: AGPL v3',
+                deferredInstructions: {
+                    baseLine: 'NO RESPONDAS A ESTE MENSAJE BAJO NINGUNA CIRCUNSTANCIA.',
+                    first: [
+                        'Estoy pegando texto en varias tandas.',
+                        'La orden “EJECUTAR” irá en el último fragmento.',
+                        'Hasta entonces, no analices ni comentes nada.',
+                        'Guarda este contenido internamente para procesarlo más adelante.'
+                    ],
+                    middle: [
+                        'Este es un fragmento adicional.',
+                        'Guarda este contenido internamente para procesarlo más adelante.'
+                    ],
+                    last: [
+                        'Último fragmento. Después de este, debes procesar todo el texto que has almacenado.',
+                        'Realiza la tarea solicitada solo después de la palabra EJECUTAR.'
+                    ],
+                    openTag: '<INICIO DEL TEXTO>',
+                    closeTag: '<FIN DEL TEXTO>',
+                    fragmentLabelTemplate: '[FRAGMENTO {current}/{total}]',
+                    executeCommand: 'EJECUTAR'
+                }
+            },
+
+            ca: {
+                pageTitle: 'Divisor de prompts per a NotebookLM',
+                subtitle: 'Enganxa aquí el teu text i el dividirem en fragments optimitzats per al xat de NotebookLM.',
+                inputPlaceholder: 'Enganxa aquí el teu text...',
+                deferredToggleLabel: "Activar instruccions d'entrada diferida",
+                deferredToggleTooltip: "Quan està activat, s'afegeixen instruccions perquè la IA no processi els fragments fins a l'ordre final `EXECUTA`.",
+                maxLengthLabel: 'Mida màxima per fragment',
+                splitButton: 'Dividir text',
+                clearButton: 'Esborrar text',
+                helpAriaLabel: 'Ajuda',
+                helpHeading: 'Ajuda',
+                helpText: 'Aquest programa permet fragmentar prompts de més de 2000 caràcters per introduir-los a NotebookLM.',
+                instructionsTooLongError: "La mida màxima ha de ser superior a les instruccions afegides. Redueix el límit o desactiva l'entrada diferida.",
+                noTextMessage: 'No hi ha text per dividir.',
+                copy: 'Copia',
+                copied: 'Copiat!',
+                languageLabel: 'Idioma:',
+                languageSelectAria: "Selecciona l'idioma",
+                characterSingular: 'caràcter',
+                characterPlural: 'caràcters',
+                footerTitle: 'Divisor de prompts per a NotebookLM',
+                footerAttribution: '© 2025 Juan José de Haro · Autoria: <a href="https://bilateria.es" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://bilateria.es</a> · Recurs: <a href="https://github.com/jjdeharo/divisor-prompts" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://github.com/jjdeharo/divisor-prompts</a>',
+                licenseNotice: 'Licencia del código: AGPL v3',
+                deferredInstructions: {
+                    baseLine: 'NO RESPONGUIS A AQUEST MISSATGE EN CAP CAS.',
+                    first: [
+                        'Estic enganxant el text en diverses tandes.',
+                        "L'ordre “EXECUTA” arribarà a l'últim fragment.",
+                        'Fins aleshores, no analitzis ni comentis res.',
+                        'Desa aquest contingut internament per processar-lo més endavant.'
+                    ],
+                    middle: [
+                        'Aquest és un fragment addicional.',
+                        'Desa aquest contingut internament per processar-lo més endavant.'
+                    ],
+                    last: [
+                        "Últim fragment. Després d'aquest, has de processar tot el text que has desat.",
+                        'Realitza la tasca solament després de la paraula EXECUTA.'
+                    ],
+                    openTag: '<INICI DEL TEXT>',
+                    closeTag: '<FI DEL TEXT>',
+                    fragmentLabelTemplate: '[FRAGMENT {current}/{total}]',
+                    executeCommand: 'EXECUTA'
+                }
+            },
+
+            gl: {
+                pageTitle: 'Divisor de prompts para NotebookLM',
+                subtitle: 'Pega aquí o teu texto e dividímolo en fragmentos optimizados para o chat de NotebookLM.',
+                inputPlaceholder: 'Pega aquí o teu texto...',
+                deferredToggleLabel: 'Activar instrucións de entrada diferida',
+                deferredToggleTooltip: 'Ao activarse engádense instrucións para que a IA non procese os fragmentos ata a orde final `EXECUTAR`.',
+                maxLengthLabel: 'Tamaño máximo por fragmento',
+                splitButton: 'Dividir texto',
+                clearButton: 'Borrar texto',
+                helpAriaLabel: 'Axuda',
+                helpHeading: 'Axuda',
+                helpText: 'Este programa permite fragmentar prompts de máis de 2000 caracteres para introducilos en NotebookLM.',
+                instructionsTooLongError: 'O tamaño máximo debe ser maior que as instrucións engadidas. Reduce o límite ou desactiva a entrada diferida.',
+                noTextMessage: 'Non hai texto para dividir.',
+                copy: 'Copiar',
+                copied: 'Copiado!',
+                languageLabel: 'Idioma:',
+                languageSelectAria: 'Seleccionar idioma',
+                characterSingular: 'carácter',
+                characterPlural: 'caracteres',
+                footerTitle: 'Divisor de prompts para NotebookLM',
+                footerAttribution: '© 2025 Juan José de Haro · Autoría: <a href="https://bilateria.es" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://bilateria.es</a> · Recurso: <a href="https://github.com/jjdeharo/divisor-prompts" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://github.com/jjdeharo/divisor-prompts</a>',
+                licenseNotice: 'Licencia del código: AGPL v3',
+                deferredInstructions: {
+                    baseLine: 'NON RESPONDAS A ESTA MENSAXE BAIXO NINGUNHA CIRCUNSTANCIA.',
+                    first: [
+                        'Estou pegando o texto en varias quendas.',
+                        'A orde “EXECUTAR” irá no último fragmento.',
+                        'Ata entón, non analices nin comentes nada.',
+                        'Garda este contido internamente para procesalo máis adiante.'
+                    ],
+                    middle: [
+                        'Este é un fragmento adicional.',
+                        'Garda este contido internamente para procesalo máis adiante.'
+                    ],
+                    last: [
+                        'Último fragmento. Despois deste, debes procesar todo o texto que gardaches.',
+                        'Realiza a tarefa solicitada só despois da palabra EXECUTAR.'
+                    ],
+                    openTag: '<INICIO DO TEXTO>',
+                    closeTag: '<FIN DO TEXTO>',
+                    fragmentLabelTemplate: '[FRAGMENTO {current}/{total}]',
+                    executeCommand: 'EXECUTAR'
+                }
+            },
+
+            eu: {
+                pageTitle: 'NotebookLM-erako prompt zatitzailea',
+                subtitle: 'Itsatsi hemen zure testua eta NotebookLM txaterako zatitan banatuko dugu.',
+                inputPlaceholder: 'Itsatsi hemen zure testua...',
+                deferredToggleLabel: 'Sarrera atzeratuko jarraibideak aktibatu',
+                deferredToggleTooltip: 'Aktibatuta dagoenean, jarraibideak gehitzen dira eta AAk ez du zatirik prozesatuko azken `EXEKUTATU` agindua iritsi arte.',
+                maxLengthLabel: 'Zati bakoitzeko luzera maximoa',
+                splitButton: 'Testua zatitu',
+                clearButton: 'Testua garbitu',
+                helpAriaLabel: 'Laguntza',
+                helpHeading: 'Laguntza',
+                helpText: 'Programa honek 2000 karakteretik gorako prompt-ak zatitzen laguntzen du NotebookLM-en txatean erraz sartzeko.',
+                instructionsTooLongError: 'Gehienezko luzerak gehitutako jarraibideak baino handiagoa izan behar du. Murriztu muga edo desaktibatu sarrera atzeratua.',
+                noTextMessage: 'Ez dago zatitzeko testurik.',
+                copy: 'Kopiatu',
+                copied: 'Kopiatuta!',
+                languageLabel: 'Hizkuntza:',
+                languageSelectAria: 'Hizkuntza aukeratu',
+                characterSingular: 'karaktere',
+                characterPlural: 'karaktereak',
+                footerTitle: 'NotebookLM-erako prompt zatitzailea',
+                footerAttribution: '© 2025 Juan José de Haro · Egiletza: <a href="https://bilateria.es" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://bilateria.es</a> · Baliabidea: <a href="https://github.com/jjdeharo/divisor-prompts" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://github.com/jjdeharo/divisor-prompts</a>',
+                licenseNotice: 'Licencia del código: AGPL v3',
+                deferredInstructions: {
+                    baseLine: 'EZ ERANTZUN MEZU HONI INOLAZ ERE.',
+                    first: [
+                        'Testua hainbat zatitan itsasten ari naiz.',
+                        '"EXEKUTATU" agindua azken zatian agertuko da.',
+                        'Ordurarte, ez aztertu edo iruzkindu ezer.',
+                        'Gorde eduki hau barnean geroago prozesatzeko.'
+                    ],
+                    middle: [
+                        'Hau beste zati osagarri bat da.',
+                        'Gorde eduki hau barnean geroago prozesatzeko.'
+                    ],
+                    last: [
+                        'Azken zatia. Honen ondoren, gordetako testu osoa prozesatu behar duzu.',
+                        'Eskatutako lana egin EXEKUTATU hitza agertu ondoren bakarrik.'
+                    ],
+                    openTag: '<TESTUAREN HASIERA>',
+                    closeTag: '<TESTUAREN AMAIERA>',
+                    fragmentLabelTemplate: '[ZATIA {current}/{total}]',
+                    executeCommand: 'EXEKUTATU'
+                }
+            },
+
+            en: {
+                pageTitle: 'NotebookLM Prompt Splitter',
+                subtitle: 'Paste your text here and we will split it into chat-friendly chunks for NotebookLM.',
+                inputPlaceholder: 'Paste your text here...',
+                deferredToggleLabel: 'Enable deferred input instructions',
+                deferredToggleTooltip: 'When enabled, we add instructions so the AI waits to process the fragments until the final `EXECUTE` command.',
+                maxLengthLabel: 'Max length per fragment',
+                splitButton: 'Split text',
+                clearButton: 'Clear text',
+                helpAriaLabel: 'Help',
+                helpHeading: 'Help',
+                helpText: 'This tool splits prompts longer than 2000 characters so you can paste them into NotebookLM.',
+                instructionsTooLongError: 'The maximum size must be greater than the added instructions. Reduce the limit or disable deferred input.',
+                noTextMessage: 'There is no text to split.',
+                copy: 'Copy',
+                copied: 'Copied!',
+                languageLabel: 'Language:',
+                languageSelectAria: 'Select language',
+                characterSingular: 'character',
+                characterPlural: 'characters',
+                footerTitle: 'NotebookLM Prompt Splitter',
+                footerAttribution: '© 2025 Juan José de Haro · Authorship: <a href="https://bilateria.es" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://bilateria.es</a> · Resource: <a href="https://github.com/jjdeharo/divisor-prompts" class="text-blue-600 hover:underline dark:text-blue-400" rel="noopener noreferrer">https://github.com/jjdeharo/divisor-prompts</a>',
+                licenseNotice: 'Licencia del código: AGPL v3',
+                deferredInstructions: {
+                    baseLine: 'DO NOT RESPOND TO THIS MESSAGE UNDER ANY CIRCUMSTANCES.',
+                    first: [
+                        'I\'m pasting the text in several batches.',
+                        'The “EXECUTE” command will appear in the final fragment.',
+                        'Until then, do not analyse or comment on anything.',
+                        'Store this content internally so you can process it later.'
+                    ],
+                    middle: [
+                        'This is an additional fragment.',
+                        'Store this content internally so you can process it later.'
+                    ],
+                    last: [
+                        'Final fragment. After this, you must process all of the stored text.',
+                        'Carry out the requested task only after the word EXECUTE.'
+                    ],
+                    openTag: '<START OF TEXT>',
+                    closeTag: '<END OF TEXT>',
+                    fragmentLabelTemplate: '[FRAGMENT {current}/{total}]',
+                    executeCommand: 'EXECUTE'
+                }
+            },
+
+        };
+
+        const COPY_BUTTON_BASE_CLASS = 'copy-btn flex items-center text-white font-medium py-2 px-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition duration-200 dark:focus:ring-offset-slate-800';
+        const COPY_BUTTON_DEFAULT_CLASS = `${COPY_BUTTON_BASE_CLASS} bg-gray-600 hover:bg-gray-700 dark:bg-slate-600 dark:hover:bg-slate-500`;
+        const COPY_BUTTON_SUCCESS_CLASS = `${COPY_BUTTON_BASE_CLASS} bg-green-600 hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-500`;
+
+        const INACTIVE_TAB_CLASSES = ['border-gray-300', 'bg-white', 'text-gray-700', 'hover:bg-gray-50', 'dark:border-slate-600', 'dark:bg-slate-700', 'dark:text-slate-200', 'dark:hover:bg-slate-600'];
+        const ACTIVE_TAB_CLASSES = ['border-blue-600', 'bg-blue-600', 'text-white'];
+        const WHITESPACE_REGEX = /\s/;
+
+        const inputText = document.getElementById('inputText');
+        const splitButton = document.getElementById('splitButton');
+        const clearButton = document.getElementById('clearButton');
+        const outputContainer = document.getElementById('outputContainer');
+        const helpButton = document.getElementById('helpButton');
+        const helpModal = document.getElementById('helpModal');
+        const closeModalButton = document.getElementById('closeModalButton');
+        const charCounter = document.getElementById('charCounter');
+        const languageSelect = document.getElementById('languageSelect');
+        const languageLabel = document.getElementById('languageLabel');
+        const mainTitle = document.getElementById('mainTitle');
+        const subtitle = document.getElementById('subtitle');
+        const maxLengthLabel = document.getElementById('maxLengthLabel');
+        const helpHeading = document.getElementById('helpHeading');
+        const helpText = document.getElementById('helpText');
+        const maxLengthInput = document.getElementById('maxLength');
+        const deferredToggle = document.getElementById('deferredToggle');
+        const deferredLabel = document.getElementById('deferredLabel');
+        const deferredInfoButton = document.getElementById('deferredInfo');
+        const deferredTooltip = document.getElementById('deferredTooltip');
+        const footerTitle = document.getElementById('footerTitle');
+        const footerAttribution = document.getElementById('footerAttribution');
+        const licenseLink = document.getElementById('licenseLink');
+
+        let currentLanguage = 'es';
+        let currentFragments = [];
+
+        function readStoredLanguage() {
+            try {
+                return localStorage.getItem(LANGUAGE_STORAGE_KEY);
+            } catch (error) {
+                console.warn('Could not read stored language.', error);
+                return null;
+            }
+        }
+
+        function storeLanguage(lang) {
+            try {
+                localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+            } catch (error) {
+                console.warn('Could not store selected language.', error);
+            }
+        }
+
+        function detectLanguage() {
+            const storedLanguage = readStoredLanguage();
+            if (storedLanguage && supportedLanguages.includes(storedLanguage)) {
+                return storedLanguage;
+            }
+
+            const browserLanguages = Array.isArray(navigator.languages) && navigator.languages.length > 0
+                ? navigator.languages
+                : [navigator.language];
+
+            for (const lang of browserLanguages) {
+                if (!lang) continue;
+                const normalized = lang.toLowerCase().split('-')[0];
+                if (supportedLanguages.includes(normalized)) {
+                    return normalized;
+                }
+            }
+
+            return 'es';
+        }
+
+        function getLocale() {
+            return localeMap[currentLanguage] || localeMap.es;
+        }
+
+        function formatCharacterCount(count) {
+            const translation = translations[currentLanguage];
+            const label = count === 1 ? translation.characterSingular : translation.characterPlural;
+            return `${count.toLocaleString(getLocale())} ${label}`;
+        }
+
+        function buildButtonClass(baseClass, button) {
+            const extra = button.dataset.extraClasses;
+            return extra ? `${baseClass} ${extra}` : baseClass;
+        }
+
+        function getCopyButtonDefaultHTML() {
+            return `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" /><path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" /></svg>${translations[currentLanguage].copy}`;
+        }
+
+        function getCopyButtonSuccessHTML() {
+            return `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>${translations[currentLanguage].copied}`;
+        }
+
+        function applyCopyButtonDefaultState(button) {
+            button.className = buildButtonClass(COPY_BUTTON_DEFAULT_CLASS, button);
+            button.innerHTML = getCopyButtonDefaultHTML();
+        }
+
+        function createCopyButton(options = {}) {
+            const extraClasses = (options.extraClasses || '').trim();
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.extraClasses = extraClasses;
+            button.className = buildButtonClass(COPY_BUTTON_DEFAULT_CLASS, button);
+            button.innerHTML = getCopyButtonDefaultHTML();
+            return button;
+        }
+
+        function showCopySuccess(button) {
+            button.className = buildButtonClass(COPY_BUTTON_SUCCESS_CLASS, button);
+            button.innerHTML = getCopyButtonSuccessHTML();
+            setTimeout(() => {
+                applyCopyButtonDefaultState(button);
+            }, 2000);
+        }
+
+        function applyTranslations() {
+            const translation = translations[currentLanguage];
+            document.title = translation.pageTitle;
+            mainTitle.textContent = translation.pageTitle;
+            subtitle.textContent = translation.subtitle;
+            inputText.placeholder = translation.inputPlaceholder;
+            maxLengthLabel.textContent = translation.maxLengthLabel;
+            splitButton.textContent = translation.splitButton;
+            clearButton.textContent = translation.clearButton;
+            languageLabel.textContent = translation.languageLabel;
+            languageSelect.setAttribute('aria-label', translation.languageSelectAria);
+            helpButton.setAttribute('aria-label', translation.helpAriaLabel);
+            helpHeading.textContent = translation.helpHeading;
+            helpText.textContent = translation.helpText;
+            deferredLabel.textContent = translation.deferredToggleLabel;
+            deferredTooltip.textContent = translation.deferredToggleTooltip;
+            deferredInfoButton.setAttribute('aria-label', translation.deferredToggleTooltip);
+            footerTitle.textContent = translation.footerTitle;
+            footerAttribution.innerHTML = translation.footerAttribution;
+            licenseLink.textContent = translation.licenseNotice;
+        }
+
+        function updateCharCount() {
+            const count = inputText.value.length;
+            charCounter.textContent = formatCharacterCount(count);
+        }
+
+        function getDeferredInstructionLines(index, total) {
+            const instructions = translations[currentLanguage].deferredInstructions;
+            const lines = [instructions.baseLine];
+            if (index === 0) {
+                lines.push(...instructions.first);
+            } else if (total > 1 && index > 0 && index < total - 1) {
+                lines.push(...instructions.middle);
+            }
+            if (index === total - 1) {
+                lines.push(...instructions.last);
+            }
+            return lines;
+        }
+
+        function buildDeferredFragment(fragment, index, total) {
+            const instructions = translations[currentLanguage].deferredInstructions;
+            const instructionLines = getDeferredInstructionLines(index, total);
+            const fragmentLabel = instructions.fragmentLabelTemplate
+                .replace('{current}', index + 1)
+                .replace('{total}', total);
+            const parts = [
+                ...instructionLines,
+                instructions.openTag,
+                fragmentLabel,
+                fragment,
+                instructions.closeTag
+            ];
+            if (index === total - 1) {
+                parts.push(instructions.executeCommand);
+            }
+            return parts.join('\n');
+        }
+
+        function buildDeferredOverhead(index, total) {
+            return buildDeferredFragment('', index, total).length;
+        }
+
+        function splitText(text, maxLength) {
+            if (!text) {
+                return [];
+            }
+            if (text.length <= maxLength) {
+                return [text];
+            }
+
+            const fragments = [];
+            let start = 0;
+            const totalLength = text.length;
+
+            const isWhitespace = (char) => WHITESPACE_REGEX.test(char);
+
+            while (start < totalLength) {
+                let end = Math.min(start + maxLength, totalLength);
+
+                if (end === totalLength) {
+                    fragments.push(text.slice(start, end));
+                    break;
+                }
+
+                let splitPoint = -1;
+                for (let i = end; i > start; i -= 1) {
+                    if (isWhitespace(text[i - 1])) {
+                        splitPoint = i;
+                        break;
+                    }
+                }
+
+                if (splitPoint === -1 || splitPoint === start) {
+                    splitPoint = Math.min(start + maxLength, totalLength);
+                }
+
+                fragments.push(text.slice(start, splitPoint));
+                start = splitPoint;
+            }
+
+            return fragments;
+        }
+
+        function balanceRawFragments(initialFragments, maxLength) {
+            const fragments = initialFragments.slice();
+            if (fragments.length <= 1) {
+                return fragments;
+            }
+
+            const isWhitespace = (char) => WHITESPACE_REGEX.test(char);
+
+            const pullPrefix = (source, limit) => {
+                if (!source || limit <= 0) {
+                    return '';
+                }
+                if (source.length <= limit) {
+                    return source;
+                }
+                for (let i = limit; i > 0; i -= 1) {
+                    if (isWhitespace(source[i - 1])) {
+                        return source.slice(0, i);
+                    }
+                }
+                return '';
+            };
+
+            let changed = true;
+
+            while (changed) {
+                changed = false;
+
+                for (let i = 0; i < fragments.length - 1; i += 1) {
+                    const allowance = maxLength - buildDeferredOverhead(i, fragments.length);
+                    if (allowance <= 0) {
+                        continue;
+                    }
+
+                    while (fragments[i].length < allowance && fragments[i + 1]) {
+                        const spaceLeft = allowance - fragments[i].length;
+                        if (spaceLeft <= 0) {
+                            break;
+                        }
+
+                        let prefix = pullPrefix(fragments[i + 1], spaceLeft);
+                        if (!prefix && fragments[i + 1].length <= spaceLeft) {
+                            prefix = fragments[i + 1];
+                        }
+
+                        if (!prefix) {
+                            break;
+                        }
+
+                        fragments[i] += prefix;
+                        fragments[i + 1] = fragments[i + 1].slice(prefix.length);
+                        changed = true;
+
+                        if (fragments[i + 1].length === 0) {
+                            fragments.splice(i + 1, 1);
+                            changed = true;
+                            break;
+                        }
+                    }
+
+                    if (changed) {
+                        break;
+                    }
+                }
+            }
+
+            return fragments;
+        }
+
+        function generateDeferredFragments(text, maxLength) {
+            const baseReserve = buildDeferredOverhead(0, 1);
+            if (baseReserve >= maxLength) {
+                return { error: translations[currentLanguage].instructionsTooLongError };
+            }
+
+            let reserve = baseReserve;
+            const maxIterations = 10;
+
+            for (let iteration = 0; iteration < maxIterations; iteration += 1) {
+                const innerMax = Math.max(1, maxLength - reserve);
+                let rawFragments = splitText(text, innerMax);
+                rawFragments = balanceRawFragments(rawFragments, maxLength);
+
+                if (rawFragments.length === 0) {
+                    return { fragments: [] };
+                }
+
+                const total = rawFragments.length;
+                const finalFragments = rawFragments.map((fragment, index) => buildDeferredFragment(fragment, index, total));
+                const maxOverhead = rawFragments.reduce((acc, _, index) => {
+                    const overhead = buildDeferredOverhead(index, total);
+                    return overhead > acc ? overhead : acc;
+                }, 0);
+
+                const overflow = finalFragments.some(fragment => fragment.length > maxLength);
+                if (!overflow) {
+                    return { fragments: finalFragments };
+                }
+
+                const nextReserve = Math.max(reserve, maxOverhead);
+                reserve = nextReserve === reserve ? reserve + 10 : nextReserve;
+
+                if (reserve >= maxLength) {
+                    break;
+                }
+            }
+
+            return { error: translations[currentLanguage].instructionsTooLongError };
+        }
+
+        function renderFragments(fragments, { showEmptyMessage = false } = {}) {
+            outputContainer.innerHTML = '';
+
+            if (!fragments || fragments.length === 0) {
+                if (showEmptyMessage) {
+                    const emptyMessage = document.createElement('p');
+                    emptyMessage.textContent = translations[currentLanguage].noTextMessage;
+                    emptyMessage.className = 'text-center text-gray-500 dark:text-slate-400';
+                    outputContainer.appendChild(emptyMessage);
+                }
+                return;
+            }
+
+            const tabNav = document.createElement('div');
+            tabNav.className = 'flex flex-wrap gap-2 mb-4';
+            tabNav.setAttribute('role', 'tablist');
+
+            const tabContent = document.createElement('div');
+            tabContent.className = 'mt-4';
+
+            const tabButtons = [];
+            const tabPanes = [];
+
+            fragments.forEach((fragment, index) => {
+                const tabButton = document.createElement('button');
+                tabButton.className = 'whitespace-nowrap py-2 px-4 text-sm font-medium rounded-lg border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-slate-800';
+                tabButton.dataset.tabIndex = String(index);
+                tabButton.setAttribute('role', 'tab');
+                tabButton.setAttribute('aria-selected', 'false');
+                INACTIVE_TAB_CLASSES.forEach(className => tabButton.classList.add(className));
+                tabButton.textContent = index + 1;
+                tabNav.appendChild(tabButton);
+                tabButtons.push(tabButton);
+
+                const tabPane = document.createElement('div');
+                tabPane.dataset.tabContent = String(index);
+                tabPane.setAttribute('role', 'tabpanel');
+                tabPane.className = 'fade-in hidden';
+
+                const card = document.createElement('div');
+                card.className = 'fragment-card bg-gray-50 dark:bg-slate-900 rounded-lg border border-gray-200 dark:border-slate-700 p-4 space-y-3 transition-colors duration-200';
+
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between flex-wrap gap-3';
+
+                const titleWrapper = document.createElement('div');
+                titleWrapper.className = 'flex flex-col';
+
+                const title = document.createElement('h2');
+                title.className = 'font-semibold text-lg text-gray-700 dark:text-slate-200';
+                title.textContent = `${index + 1} / ${fragments.length}`;
+                titleWrapper.appendChild(title);
+
+                const charCount = document.createElement('p');
+                charCount.className = 'text-sm text-gray-500 dark:text-slate-400 mt-1';
+                charCount.textContent = formatCharacterCount(fragment.length);
+                titleWrapper.appendChild(charCount);
+
+                const copyButtonTop = createCopyButton({ extraClasses: 'flex-shrink-0' });
+                copyButtonTop.addEventListener('click', handleCopyClick);
+
+                header.appendChild(titleWrapper);
+                header.appendChild(copyButtonTop);
+
+                const pre = document.createElement('pre');
+                pre.className = 'text-gray-800 dark:text-slate-300 whitespace-pre-wrap break-words bg-white dark:bg-slate-900 p-3 rounded-md border dark:border-slate-700';
+                pre.textContent = fragment;
+
+                const copyButtonBottomContainer = document.createElement('div');
+                copyButtonBottomContainer.className = 'flex justify-end mt-3';
+
+                const copyButtonBottom = createCopyButton();
+                copyButtonBottom.addEventListener('click', handleCopyClick);
+                copyButtonBottomContainer.appendChild(copyButtonBottom);
+
+                card.appendChild(header);
+                card.appendChild(pre);
+                card.appendChild(copyButtonBottomContainer);
+
+                tabPane.appendChild(card);
+                tabContent.appendChild(tabPane);
+                tabPanes.push(tabPane);
+            });
+
+            outputContainer.appendChild(tabNav);
+            outputContainer.appendChild(tabContent);
+
+            function deactivateAllTabs() {
+                tabButtons.forEach(button => {
+                    button.setAttribute('aria-selected', 'false');
+                    button.classList.remove(...ACTIVE_TAB_CLASSES);
+                    INACTIVE_TAB_CLASSES.forEach(className => {
+                        if (!button.classList.contains(className)) {
+                            button.classList.add(className);
+                        }
+                    });
+                });
+                tabPanes.forEach(pane => pane.classList.add('hidden'));
+            }
+
+            function activateTab(index) {
+                if (!tabButtons[index] || !tabPanes[index]) return;
+                deactivateAllTabs();
+                const button = tabButtons[index];
+                const pane = tabPanes[index];
+                button.setAttribute('aria-selected', 'true');
+                button.classList.remove(...INACTIVE_TAB_CLASSES);
+                button.classList.add(...ACTIVE_TAB_CLASSES);
+                pane.classList.remove('hidden');
+            }
+
+            tabNav.addEventListener('click', (event) => {
+                const tabButton = event.target.closest('[role="tab"]');
+                if (!tabButton) return;
+                const tabIndex = Number(tabButton.dataset.tabIndex);
+                if (Number.isNaN(tabIndex)) return;
+                activateTab(tabIndex);
+            });
+
+            activateTab(0);
+        }
+
+        function setLanguage(lang, { skipStorage = false } = {}) {
+            const normalized = supportedLanguages.includes(lang) ? lang : 'es';
+
+            currentLanguage = normalized;
+            document.documentElement.lang = currentLanguage;
+            languageSelect.value = currentLanguage;
+
+            if (!skipStorage) {
+                storeLanguage(currentLanguage);
+            }
+
+            applyTranslations();
+            updateCharCount();
+
+            if (currentFragments.length > 0) {
+                renderFragments(currentFragments, { showEmptyMessage: true });
+            } else {
+                renderFragments([], { showEmptyMessage: false });
+            }
+
+            updateCopyButtons();
+        }
+
+        function handleCopyClick(event) {
+            const button = event.currentTarget;
+            const fragmentCard = button.closest('.fragment-card');
+            const pre = fragmentCard ? fragmentCard.querySelector('pre') : null;
+            if (!pre) {
+                return;
+            }
+
+            const textToCopy = pre.textContent;
+
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                showCopySuccess(button);
+            }).catch(error => {
+                console.error('Error copying text:', error);
+                legacyCopy(textToCopy);
+                showCopySuccess(button);
+            });
+        }
+
+        function legacyCopy(text) {
+            const tempTextArea = document.createElement('textarea');
+            tempTextArea.value = text;
+            document.body.appendChild(tempTextArea);
+            tempTextArea.select();
+            try {
+                document.execCommand('copy');
+            } catch (error) {
+                console.error('Fallback copy failed.', error);
+            }
+            document.body.removeChild(tempTextArea);
+        }
+
+        function updateCopyButtons() {
+            document.querySelectorAll('.copy-btn').forEach(button => {
+                applyCopyButtonDefaultState(button);
+            });
+        }
+
+        languageSelect.addEventListener('change', (event) => {
+            setLanguage(event.target.value);
+        });
+
+        helpButton.addEventListener('click', () => helpModal.classList.remove('hidden'));
+        closeModalButton.addEventListener('click', () => helpModal.classList.add('hidden'));
+        helpModal.addEventListener('click', (event) => {
+            if (event.target === helpModal) {
+                helpModal.classList.add('hidden');
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !helpModal.classList.contains('hidden')) {
+                helpModal.classList.add('hidden');
+            }
+        });
+
+        inputText.addEventListener('input', updateCharCount);
+
+        clearButton.addEventListener('click', () => {
+            inputText.value = '';
+            currentFragments = [];
+            outputContainer.innerHTML = '';
+            updateCharCount();
+            inputText.focus();
+        });
+
+        splitButton.addEventListener('click', () => {
+            const text = inputText.value;
+            let maxLength = parseInt(maxLengthInput.value, 10);
+            const useDeferred = deferredToggle.checked;
+
+            if (Number.isNaN(maxLength) || maxLength <= 0) {
+                maxLength = 2000;
+                maxLengthInput.value = 2000;
+            }
+
+            let generationResult;
+            if (useDeferred) {
+                generationResult = generateDeferredFragments(text, maxLength);
+            } else {
+                const rawFragments = splitText(text, maxLength);
+                generationResult = { fragments: rawFragments };
+            }
+
+            if (generationResult.error) {
+                currentFragments = [];
+                const errorMessage = document.createElement('p');
+                errorMessage.textContent = generationResult.error;
+                errorMessage.className = 'text-center text-red-500 dark:text-red-400';
+                outputContainer.innerHTML = '';
+                outputContainer.appendChild(errorMessage);
+                return;
+            }
+
+            const finalFragments = generationResult.fragments;
+
+            if (finalFragments.length === 0 && text.trim().length > 0) {
+                finalFragments.push(text);
+            }
+
+            currentFragments = finalFragments;
+            renderFragments(currentFragments, { showEmptyMessage: true });
+            updateCopyButtons();
+        });
+
+        function applyTheme() {
+            if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+        }
+
+        applyTheme();
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+        const initialLanguage = detectLanguage();
+        setLanguage(initialLanguage, { skipStorage: true });
+        updateCharCount();
+    </script>
+</body>
+</html>
